@@ -1,0 +1,6 @@
+{
+  "name": "تبادلني",
+  "description": "تطبيق تبادل ومقايضة متكامل للأغراض والمهارات غير المطلوبة بما تحتاجه من الآخرين عبر تصنيفات ذكية وعروض تبادل مباشرة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

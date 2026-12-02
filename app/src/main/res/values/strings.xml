@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">تبادلني</string>
+    <string name="sign_in_google">المتابعة بحساب Google</string>
+    <string name="auth_headline">بدّل ما لا تحتاجه بما تحتاجه</string>
+    <string name="auth_subtitle">منصة تبادل ذكية للأغراض والمهارات بتصنيفات واضحة ومطابقة متبادلة بدون نقود.</string>
+    <string name="nav_explore">اكتشف</string>
+    <string name="nav_matches">تطابقات</string>
+    <string name="nav_my_items">أغراضي</string>
+    <string name="nav_swaps">المقايضات</string>
+    <string name="nav_profile">حسابي</string>
+    <string name="add_listing">أضف غرضاً</string>
+    <string name="search_placeholder">ابحث عن غرض، مهارة، أو ما تحتاجه...</string>
+    <string name="sign_out">تسجيل الخروج</string>
+</resources>

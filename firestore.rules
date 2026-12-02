@@ -1,0 +1,351 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCategory(cat) {
+      return cat in [
+        'ELECTRONICS',
+        'HOME_FURNITURE',
+        'FASHION',
+        'BOOKS_MEDIA',
+        'SPORTS_FITNESS',
+        'KIDS_FAMILY',
+        'TOOLS_GARDEN',
+        'SKILLS_SERVICES'
+      ];
+    }
+
+    function isValidWantedCategory(cat) {
+      return cat == 'ALL' || isValidCategory(cat);
+    }
+
+    function isValidCondition(cond) {
+      return cond in ['NEW_UNUSED', 'LIKE_NEW', 'GOOD', 'FAIR', 'SERVICE'];
+    }
+
+    function isValidValueTier(tier) {
+      return tier in ['BUDGET', 'MEDIUM', 'HIGH'];
+    }
+
+    function isValidListingStatus(status) {
+      return status in ['AVAILABLE', 'RESERVED', 'SWAPPED'];
+    }
+
+    function isValidSwapStatus(status) {
+      return status in ['PENDING', 'ACCEPTED', 'DECLINED', 'COMPLETED', 'CANCELLED'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+               'userId', 'displayName', 'city', 'bio',
+               'wishlistKeywords', 'completedSwapsCount', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'displayName', 'city', 'bio',
+               'wishlistKeywords', 'favoriteListingIds', 'completedSwapsCount', 'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.city is string && data.city.size() <= 60 &&
+             data.bio is string && data.bio.size() <= 250 &&
+             data.wishlistKeywords is list && data.wishlistKeywords.size() <= 15 &&
+             (data.wishlistKeywords.size() == 0 || data.wishlistKeywords[0] is string) &&
+             (!('favoriteListingIds' in data) || (
+               data.favoriteListingIds is list &&
+               data.favoriteListingIds.size() <= 50 &&
+               (data.favoriteListingIds.size() == 0 || data.favoriteListingIds[0] is string)
+             )) &&
+             data.completedSwapsCount is int && data.completedSwapsCount >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidListing(data) {
+      return data.keys().hasAll([
+               'ownerId', 'ownerName', 'title', 'description',
+               'category', 'condition', 'valueTier',
+               'wantedTitle', 'wantedCategory', 'flexibleSwap',
+               'city', 'status', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'ownerId', 'ownerName', 'title', 'description',
+               'category', 'condition', 'valueTier',
+               'wantedTitle', 'wantedCategory', 'flexibleSwap',
+               'city', 'status', 'photoBase64', 'photosBase64', 'createdAt', 'updatedAt'
+             ]) &&
+             data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 60 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 80 &&
+             data.description is string && data.description.size() <= 600 &&
+             data.category is string && isValidCategory(data.category) &&
+             data.condition is string && isValidCondition(data.condition) &&
+             data.valueTier is string && isValidValueTier(data.valueTier) &&
+             data.wantedTitle is string && data.wantedTitle.size() >= 2 && data.wantedTitle.size() <= 120 &&
+             data.wantedCategory is string && isValidWantedCategory(data.wantedCategory) &&
+             data.flexibleSwap is bool &&
+             data.city is string && data.city.size() >= 1 && data.city.size() <= 60 &&
+             data.status is string && isValidListingStatus(data.status) &&
+             (!('photoBase64' in data) || (data.photoBase64 is string && data.photoBase64.size() <= 120000)) &&
+             (!('photosBase64' in data) || (
+               data.photosBase64 is list &&
+               data.photosBase64.size() <= 4 &&
+               (data.photosBase64.size() == 0 || (data.photosBase64[0] is string && data.photosBase64[0].size() <= 90000))
+             )) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSwap(data) {
+      return data.keys().hasAll([
+               'initiatorId', 'initiatorName', 'receiverId', 'receiverName',
+               'participantUids', 'targetListingId', 'targetListingTitle', 'targetListingCategory',
+               'offeredListingId', 'offeredItemTitle', 'offeredItemCategory',
+               'note', 'status', 'initiatorConfirmed', 'receiverConfirmed',
+               'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'initiatorId', 'initiatorName', 'receiverId', 'receiverName',
+               'participantUids', 'targetListingId', 'targetListingTitle', 'targetListingCategory',
+               'offeredListingId', 'offeredListingIds', 'offeredItemTitle', 'offeredItemCategory',
+               'note', 'status', 'initiatorConfirmed', 'receiverConfirmed',
+               'createdAt', 'updatedAt'
+             ]) &&
+             data.initiatorId is string && data.initiatorId.size() >= 1 && data.initiatorId.size() <= 128 &&
+             data.initiatorName is string && data.initiatorName.size() >= 1 && data.initiatorName.size() <= 60 &&
+             data.receiverId is string && data.receiverId.size() >= 1 && data.receiverId.size() <= 128 &&
+             data.receiverName is string && data.receiverName.size() >= 1 && data.receiverName.size() <= 60 &&
+             data.initiatorId != data.receiverId &&
+             data.participantUids is list && data.participantUids.size() == 2 &&
+             data.participantUids.hasAll([data.initiatorId, data.receiverId]) &&
+             isValidId(data.targetListingId) &&
+             data.targetListingTitle is string && data.targetListingTitle.size() >= 1 && data.targetListingTitle.size() <= 100 &&
+             data.targetListingCategory is string && isValidCategory(data.targetListingCategory) &&
+             data.offeredListingId is string && data.offeredListingId.size() <= 128 &&
+             (!('offeredListingIds' in data) || (
+               data.offeredListingIds is list &&
+               data.offeredListingIds.size() <= 5 &&
+               (data.offeredListingIds.size() == 0 || data.offeredListingIds[0] is string)
+             )) &&
+             data.offeredItemTitle is string && data.offeredItemTitle.size() >= 2 && data.offeredItemTitle.size() <= 160 &&
+             data.offeredItemCategory is string && isValidCategory(data.offeredItemCategory) &&
+             data.note is string && data.note.size() <= 400 &&
+             data.status is string && isValidSwapStatus(data.status) &&
+             data.initiatorConfirmed is bool &&
+             data.receiverConfirmed is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSwapMessage(data) {
+      return data.keys().hasAll(['senderId', 'senderName', 'participantUids', 'text', 'createdAt']) &&
+             data.keys().hasOnly(['senderId', 'senderName', 'participantUids', 'text', 'createdAt']) &&
+             data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 60 &&
+             data.participantUids is list && data.participantUids.size() == 2 &&
+             (data.participantUids[0] is string && data.participantUids[1] is string) &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 500 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidSwapReview(data) {
+      return data.keys().hasAll([
+               'swapId', 'reviewerId', 'reviewerName', 'revieweeId',
+               'rating', 'comment', 'publicReview', 'createdAt'
+             ]) &&
+             data.keys().hasOnly([
+               'swapId', 'reviewerId', 'reviewerName', 'revieweeId',
+               'rating', 'comment', 'publicReview', 'createdAt'
+             ]) &&
+             isValidId(data.swapId) &&
+             data.reviewerId is string && data.reviewerId.size() >= 1 && data.reviewerId.size() <= 128 &&
+             data.reviewerName is string && data.reviewerName.size() >= 1 && data.reviewerName.size() <= 60 &&
+             data.revieweeId is string && data.revieweeId.size() >= 1 && data.revieweeId.size() <= 128 &&
+             data.reviewerId != data.revieweeId &&
+             data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+             data.comment is string && data.comment.size() <= 250 &&
+             data.publicReview is bool && data.publicReview == true &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // 1. User Profiles (strictly owner-isolated)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().completedSwapsCount == 0 &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'city', 'bio', 'wishlistKeywords',
+                         'favoriteListingIds', 'completedSwapsCount', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // 2. Barter Listings (available items browsable by signed-in users; owner manages all their items)
+    match /listings/{listingId} {
+      allow get: if isSignedIn() && isValidId(listingId) &&
+                    (existing().status == 'AVAILABLE' || existing().ownerId == request.auth.uid);
+
+      allow list: if isSignedIn() &&
+                     (existing().status == 'AVAILABLE' || existing().ownerId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(listingId) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().status == 'AVAILABLE' &&
+                       isValidListing(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(listingId) &&
+                       isValidListing(incoming()) &&
+                       existing().ownerId == request.auth.uid &&
+                       existing().status != 'SWAPPED' &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'description', 'category', 'condition', 'valueTier',
+                         'wantedTitle', 'wantedCategory', 'flexibleSwap',
+                         'city', 'status', 'photoBase64', 'photosBase64', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(listingId) && existing().ownerId == request.auth.uid;
+    }
+
+    // 3. Swap Proposals (strictly restricted to the 2 participants)
+    match /swaps/{swapId} {
+      allow get: if isSignedIn() && isValidId(swapId) && (request.auth.uid in existing().participantUids);
+      allow list: if isSignedIn() && (request.auth.uid in existing().participantUids);
+
+      allow create: if isSignedIn() &&
+                       isValidId(swapId) &&
+                       isValidSwap(incoming()) &&
+                       incoming().initiatorId == request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().initiatorConfirmed == false &&
+                       incoming().receiverConfirmed == false &&
+                       exists(/databases/$(database)/documents/listings/$(incoming().targetListingId)) &&
+                       get(/databases/$(database)/documents/listings/$(incoming().targetListingId)).data.ownerId == incoming().receiverId &&
+                       get(/databases/$(database)/documents/listings/$(incoming().targetListingId)).data.status == 'AVAILABLE';
+
+      allow update: if isSignedIn() &&
+                       isValidId(swapId) &&
+                       isValidSwap(incoming()) &&
+                       (request.auth.uid in existing().participantUids) &&
+                       !(existing().status in ['DECLINED', 'COMPLETED', 'CANCELLED']) &&
+                       incoming().initiatorId == existing().initiatorId &&
+                       incoming().initiatorName == existing().initiatorName &&
+                       incoming().receiverId == existing().receiverId &&
+                       incoming().receiverName == existing().receiverName &&
+                       incoming().participantUids == existing().participantUids &&
+                       incoming().targetListingId == existing().targetListingId &&
+                       incoming().targetListingTitle == existing().targetListingTitle &&
+                       incoming().targetListingCategory == existing().targetListingCategory &&
+                       incoming().offeredListingId == existing().offeredListingId &&
+                       incoming().get('offeredListingIds', []) == existing().get('offeredListingIds', []) &&
+                       incoming().offeredItemTitle == existing().offeredItemTitle &&
+                       incoming().offeredItemCategory == existing().offeredItemCategory &&
+                       incoming().note == existing().note &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (
+                           existing().status == 'PENDING' &&
+                           request.auth.uid == existing().receiverId &&
+                           incoming().status in ['ACCEPTED', 'DECLINED'] &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+                         ) ||
+                         (
+                           existing().status == 'PENDING' &&
+                           request.auth.uid == existing().initiatorId &&
+                           incoming().status == 'CANCELLED' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+                         ) ||
+                         (
+                           existing().status == 'ACCEPTED' &&
+                           incoming().status in ['ACCEPTED', 'COMPLETED'] &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'status', 'initiatorConfirmed', 'receiverConfirmed', 'updatedAt'
+                           ]) &&
+                           (
+                             (request.auth.uid == existing().initiatorId &&
+                              incoming().receiverConfirmed == existing().receiverConfirmed) ||
+                             (request.auth.uid == existing().receiverId &&
+                              incoming().initiatorConfirmed == existing().initiatorConfirmed)
+                           )
+                         )
+                       );
+
+      allow delete: if false;
+
+      // 4. Negotiation Messages subcollection
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(swapId) && isValidId(messageId) &&
+                      (request.auth.uid in existing().participantUids);
+        allow list: if isSignedIn() && (request.auth.uid in existing().participantUids);
+
+        allow create: if isSignedIn() &&
+                         isValidId(swapId) &&
+                         isValidId(messageId) &&
+                         isValidSwapMessage(incoming()) &&
+                         incoming().senderId == request.auth.uid &&
+                         exists(/databases/$(database)/documents/swaps/$(swapId)) &&
+                         (request.auth.uid in get(/databases/$(database)/documents/swaps/$(swapId)).data.participantUids) &&
+                         incoming().participantUids == get(/databases/$(database)/documents/swaps/$(swapId)).data.participantUids;
+
+        allow update, delete: if false;
+      }
+    }
+
+    // 5. Verified Peer Reviews (only for completed swaps by participants)
+    match /reviews/{reviewId} {
+      allow get: if isSignedIn() && isValidId(reviewId) &&
+                    (existing().publicReview == true || existing().reviewerId == request.auth.uid || existing().revieweeId == request.auth.uid);
+      allow list: if isSignedIn() &&
+                     (existing().publicReview == true || existing().reviewerId == request.auth.uid || existing().revieweeId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(reviewId) &&
+                       isValidSwapReview(incoming()) &&
+                       incoming().reviewerId == request.auth.uid &&
+                       reviewId == (incoming().swapId + '_' + request.auth.uid) &&
+                       exists(/databases/$(database)/documents/swaps/$(incoming().swapId)) &&
+                       get(/databases/$(database)/documents/swaps/$(incoming().swapId)).data.status == 'COMPLETED' &&
+                       (request.auth.uid in get(/databases/$(database)/documents/swaps/$(incoming().swapId)).data.participantUids) &&
+                       (incoming().revieweeId in get(/databases/$(database)/documents/swaps/$(incoming().swapId)).data.participantUids);
+
+      allow update, delete: if false;
+    }
+  }
+}

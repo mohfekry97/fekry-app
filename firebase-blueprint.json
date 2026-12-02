@@ -1,0 +1,122 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile, city, wishlist ISO keywords, favorites, and swap impact stats.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "User display name" },
+        "city": { "type": "string", "description": "User city or neighborhood" },
+        "bio": { "type": "string", "description": "Short user bio" },
+        "wishlistKeywords": { "type": "array", "description": "Items or categories the user is searching for (ISO)" },
+        "favoriteListingIds": { "type": "array", "description": "Saved/bookmarked listing IDs" },
+        "completedSwapsCount": { "type": "integer", "description": "Total completed swaps" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update server timestamp" }
+      },
+      "required": ["userId", "displayName", "city", "bio", "wishlistKeywords", "completedSwapsCount", "createdAt", "updatedAt"]
+    },
+    "SwapListing": {
+      "title": "SwapListing",
+      "description": "A barter listing pairing an unwanted item/service with what the owner wants in exchange.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "ownerName": { "type": "string", "description": "Owner public display name" },
+        "title": { "type": "string", "description": "Title of the item or skill offered" },
+        "description": { "type": "string", "description": "Detailed description of the offered item" },
+        "category": { "type": "string", "enum": ["ELECTRONICS", "HOME_FURNITURE", "FASHION", "BOOKS_MEDIA", "SPORTS_FITNESS", "KIDS_FAMILY", "TOOLS_GARDEN", "SKILLS_SERVICES"] },
+        "condition": { "type": "string", "enum": ["NEW_UNUSED", "LIKE_NEW", "GOOD", "FAIR", "SERVICE"] },
+        "valueTier": { "type": "string", "enum": ["BUDGET", "MEDIUM", "HIGH"] },
+        "wantedTitle": { "type": "string", "description": "What the owner wants in exchange (ISO)" },
+        "wantedCategory": { "type": "string", "enum": ["ALL", "ELECTRONICS", "HOME_FURNITURE", "FASHION", "BOOKS_MEDIA", "SPORTS_FITNESS", "KIDS_FAMILY", "TOOLS_GARDEN", "SKILLS_SERVICES"] },
+        "flexibleSwap": { "type": "boolean", "description": "Whether open to alternative barter offers" },
+        "city": { "type": "string", "description": "City or district for local handoff" },
+        "status": { "type": "string", "enum": ["AVAILABLE", "RESERVED", "SWAPPED"] },
+        "photoBase64": { "type": "string", "description": "Primary compressed JPEG thumbnail base64" },
+        "photosBase64": { "type": "array", "description": "Up to 4 compressed JPEG thumbnails in base64" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update server timestamp" }
+      },
+      "required": ["ownerId", "ownerName", "title", "description", "category", "condition", "valueTier", "wantedTitle", "wantedCategory", "flexibleSwap", "city", "status", "createdAt", "updatedAt"]
+    },
+    "SwapProposal": {
+      "title": "SwapProposal",
+      "description": "A barter proposal between two users for a target listing and one or more offered items.",
+      "type": "object",
+      "properties": {
+        "initiatorId": { "type": "string", "description": "UID of the user proposing the swap" },
+        "initiatorName": { "type": "string", "description": "Display name of initiator" },
+        "receiverId": { "type": "string", "description": "UID of the target listing owner" },
+        "receiverName": { "type": "string", "description": "Display name of receiver" },
+        "participantUids": { "type": "array", "description": "Two-element list [initiatorId, receiverId]" },
+        "targetListingId": { "type": "string", "description": "Document ID of the requested listing" },
+        "targetListingTitle": { "type": "string", "description": "Title of requested listing" },
+        "targetListingCategory": { "type": "string", "description": "Category of requested listing" },
+        "offeredListingId": { "type": "string", "description": "Primary offered listing ID or empty string" },
+        "offeredListingIds": { "type": "array", "description": "List of offered listing IDs for multi-item swaps" },
+        "offeredItemTitle": { "type": "string", "description": "Title(s) of offered items or service" },
+        "offeredItemCategory": { "type": "string", "description": "Primary category of offered item" },
+        "note": { "type": "string", "description": "Initial proposal note" },
+        "status": { "type": "string", "enum": ["PENDING", "ACCEPTED", "DECLINED", "COMPLETED", "CANCELLED"] },
+        "initiatorConfirmed": { "type": "boolean", "description": "Whether initiator confirmed handoff completion" },
+        "receiverConfirmed": { "type": "boolean", "description": "Whether receiver confirmed handoff completion" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update server timestamp" }
+      },
+      "required": ["initiatorId", "initiatorName", "receiverId", "receiverName", "participantUids", "targetListingId", "targetListingTitle", "targetListingCategory", "offeredListingId", "offeredItemTitle", "offeredItemCategory", "note", "status", "initiatorConfirmed", "receiverConfirmed", "createdAt", "updatedAt"]
+    },
+    "SwapMessage": {
+      "title": "SwapMessage",
+      "description": "Chat message within a swap proposal negotiation.",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string", "description": "Sender UID" },
+        "senderName": { "type": "string", "description": "Sender display name" },
+        "participantUids": { "type": "array", "description": "Denormalized participant UIDs from parent swap" },
+        "text": { "type": "string", "description": "Message body" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["senderId", "senderName", "participantUids", "text", "createdAt"]
+    },
+    "SwapReview": {
+      "title": "SwapReview",
+      "description": "Peer trust rating and review submitted after a completed swap.",
+      "type": "object",
+      "properties": {
+        "swapId": { "type": "string", "description": "Completed SwapProposal ID" },
+        "reviewerId": { "type": "string", "description": "Reviewer UID" },
+        "reviewerName": { "type": "string", "description": "Reviewer display name" },
+        "revieweeId": { "type": "string", "description": "Reviewed peer UID" },
+        "rating": { "type": "integer", "description": "Star rating from 1 to 5" },
+        "comment": { "type": "string", "description": "Short review comment" },
+        "publicReview": { "type": "boolean", "description": "Visibility flag for community trust score" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["swapId", "reviewerId", "reviewerName", "revieweeId", "rating", "comment", "publicReview", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated user profile, wishlist keywords, favorites, and swap impact stats."
+    },
+    "/listings/{listingId}": {
+      "schema": { "$ref": "#/entities/SwapListing" },
+      "description": "Community barter listings showing offered items (with up to 4 photos) and desired items."
+    },
+    "/swaps/{swapId}": {
+      "schema": { "$ref": "#/entities/SwapProposal" },
+      "description": "Active and historical barter proposals between two participants."
+    },
+    "/swaps/{swapId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/SwapMessage" },
+      "description": "Negotiation chat messages scoped to swap participants."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/SwapReview" },
+      "description": "Verified peer reviews linked to completed swaps."
+    }
+  }
+}
